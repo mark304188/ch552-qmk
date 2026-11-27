@@ -7,7 +7,8 @@
 因此可以用 VIA 直接改键、调 RGB，不需要每次重新编译。
 
 默认构建目标是 **4 键直连板**：直接执行 `make` 即可。3×4 矩阵板用
-`make BOARD=3x4` 构建。
+`make BOARD=3x4` 构建。另有面向 AI/聊天快捷键的 **AI 4key** 配置：
+`make BOARD=ai4key`，默认键位为 `Up Down Enter Esc`。
 
 ## 特性
 
@@ -41,6 +42,7 @@
 │   ├── include/
 │   │   ├── keyboard_config.h   <- 主要配置文件
 │   │   ├── board_4key.h        4 键直连板配置
+│   │   ├── board_ai4key.h      AI 4key 配置（Up/Down/Enter/Esc）
 │   │   ├── keycodes.h          QMK 键码数值
 │   │   ├── ch552.h             CH552 寄存器定义
 │   │   ├── ch554_usb.h         USB 常量 / SETUP 结构
@@ -70,7 +72,9 @@
 │   ├── ch552_qmk_pad.json      VIA 3 键盘定义（3x4 布局）
 │   ├── ch552_qmk_pad_via2.json VIA 2 兼容定义（3x4）
 │   ├── ch552_qmk_4key.json     VIA 3 键盘定义（4 键直连板）
-│   └── ch552_qmk_4key_via2.json VIA 2 兼容定义（4 键）
+│   ├── ch552_qmk_4key_via2.json VIA 2 兼容定义（4 键）
+│   ├── ch552_qmk_ai4key.json   VIA 3 键盘定义（AI 4key）
+│   └── ch552_qmk_ai4key_via2.json VIA 2 兼容定义（AI 4key）
 ├── tools/
 │   ├── via_probe.py            不依赖 VIA 的命令行协议测试工具
 │   └── openrgb_register_vialrgb.py  OpenRGB 自动识别配置脚本
@@ -149,7 +153,8 @@ make flash                 # ch55xtool
 ```
 
 4 键固件的 VIA 定义是 `via/ch552_qmk_4key.json`，VID:PID 为
-`1209:5524`。3×4 固件是 `1209:5523`，两者可以分别加载。
+`1209:5524`。AI 4key 是 `via/ch552_qmk_ai4key.json`，VID:PID 为
+`1209:5525`。3×4 固件是 `1209:5523`。三者可以分别加载。
 
 > VIA 明确拒绝 `0xFEED` 作为 vendorId，所以固件和 JSON 都改用了
 > `0x1209`。**需要重新烧录新固件**，否则设备仍然枚举为 `FEED:5524`，
@@ -186,6 +191,8 @@ make BOARD=3x4   # 3×4 矩阵板
 ```
 build/ch552_qmk_4key.hex   默认 4 键板 Intel HEX（VIA + VialRGB）
 build/ch552_qmk_4key.bin   默认 4 键板原始二进制
+build/ch552_qmk_ai4key.hex AI 4key 板 Intel HEX（VIA + VialRGB）
+build/ch552_qmk_ai4key.bin AI 4key 板原始二进制
 build/ch552_qmk.hex        3×4 板 Intel HEX（VIA-only）
 build/ch552_qmk.bin        3×4 板原始二进制
 
@@ -200,8 +207,9 @@ build/ch552_qmk_openrgb_qmk.hex
 make VCC=3V3            # 3.3 V 供电，默认 12 MHz
 make FREQ_SYS=24000000  # 24 MHz（5 V）
 make                    # 4 键板，默认包含 VIA + VialRGB
+make BOARD=ai4key       # AI 4key（Up/Down/Enter/Esc）
 make OPENRGB_QMK=1      # 旧版仅灯光 OpenRGB（64 字节报告，无 VIA）
-make BOARD=3x4      # 3×4 板，VIA-only（空间不足）
+make BOARD=3x4          # 3×4 板，VIA-only（空间不足）
 make clean
 make size
 ```
@@ -211,15 +219,16 @@ make size
 
 ### 烧录
 
-Windows：WCHISPTool，默认选择 `build/ch552_qmk_4key.hex`；3×4 板选择
-`build/ch552_qmk.hex`。
+Windows：WCHISPTool，默认选择 `build/ch552_qmk_4key.hex`；AI 4key 选择
+`build/ch552_qmk_ai4key.hex`；3×4 板选择 `build/ch552_qmk.hex`。
 
 Linux/macOS：
 
 ```bash
 pip install ch55xtool
-make flash                 # 默认 4 键板
-make BOARD=3x4 flash   # 3×4 板
+make flash                    # 默认 4 键板
+make BOARD=ai4key flash       # AI 4key
+make BOARD=3x4 flash          # 3×4 板
 ```
 
 首次烧录通常需要按住板上的 BOOT/下载键再上电，让芯片进入 WCH ISP
@@ -345,6 +354,10 @@ RGB 设置，键位可用约 103 字节。约束是：
 第 4 步选择 `via/ch552_qmk_4key.json`（VIA 3）或
 `via/ch552_qmk_4key_via2.json`（旧版 VIA 2）。
 
+如果烧的是 AI 4key，设备名是 `CH552 QMK AI 4Key`（`1209:5525`），
+第 4 步选择 `via/ch552_qmk_ai4key.json`（VIA 3）或
+`via/ch552_qmk_ai4key_via2.json`（旧版 VIA 2）。
+
 VIA 的改键会立即通过 `id_dynamic_keymap_set_keycode` 写进 Data Flash。
 如果要把键盘恢复默认：
 
@@ -371,8 +384,8 @@ pip install pyusb
 
 ## OpenRGB 支持（VIA + VialRGB）
 
-默认的 4 键固件已经包含 **VialRGB** 灯光命令，不需要额外构建选项，
-并继续使用 **32 字节** raw HID 报告：
+默认的 4 键固件（4key 和 ai4key）已经包含 **VialRGB** 灯光命令，
+不需要额外构建选项，并继续使用 **32 字节** raw HID 报告：
 
 * VIA 可以正常读取/写入动态键位、层、矩阵状态和灯光设置；
 * OpenRGB 通过 VialRGB 驱动控制 `WS2812_LED_COUNT` 颗 WS2812；
@@ -381,10 +394,13 @@ pip install pyusb
 ```bash
 make                           # 默认 4 键板，包含 VIA + VialRGB
 # 输出 build/ch552_qmk_4key.hex
+
+make BOARD=ai4key              # AI 4key，同样包含 VIA + VialRGB
+# 输出 build/ch552_qmk_ai4key.hex
 ```
 
-4 键板的默认键位仍是 `1 2 3 4`，OpenRGB 不会修改键位。先在 VIA 里
-改键并保存，再打开 OpenRGB 控灯即可。
+4key 默认键位是 `1 2 3 4`，ai4key 默认是 `Up Down Enter Esc`。
+OpenRGB 不会修改键位；先在 VIA 里改键并保存，再打开 OpenRGB 控灯即可。
 
 ### 在 OpenRGB 中添加设备
 
@@ -401,7 +417,7 @@ VialRGB 使用另一个配置节，不会自动继承旧条目。
 
 1. **Settings → Manually Added Devices**
 2. 类型选择 **QMK VialRGB Device**（不是旧的 QMK OpenRGB Device）
-3. VID `0x1209`，PID `0x5524`，名称随意
+3. VID `0x1209`，PID `0x5524`（4key）或 `0x5525`（ai4key）
 4. 保存后 Rescan
 
 **方式 B：用脚本直接写 OpenRGB 配置**（不用点界面）
@@ -415,8 +431,13 @@ py tools\openrgb_register_vialrgb.py
 ```
 
 脚本会备份 `OpenRGB.json`，并把 `1209:5524` 加入
-`QMKVialRGBDevices`。之后重新打开 OpenRGB 即可自动扫描到设备，VIA 的
-VID/PID 和键位配置都不变。
+`QMKVialRGBDevices`。AI 4key 需要指定 PID：
+
+```bash
+python tools/openrgb_register_vialrgb.py --pid 5525 --name "CH552 QMK AI 4Key"
+```
+
+之后重新打开 OpenRGB 即可自动扫描到设备，VIA 的 VID/PID 和键位配置都不变。
 
 设备版本信息应显示：
 
@@ -448,12 +469,14 @@ Data Flash；需要掉电保存时，可在 VIA 里再保存一次当前灯光�
 只提供 Direct 模式、不包含 VIA。
 
 ```bash
-make OPENRGB_QMK=1                 # 4 键板
-make BOARD=3x4 OPENRGB_QMK=1   # 3×4 板
+make OPENRGB_QMK=1                     # 4 键板
+make BOARD=ai4key OPENRGB_QMK=1        # AI 4key
+make BOARD=3x4 OPENRGB_QMK=1           # 3×4 板
 ```
 
 在 OpenRGB 中添加 **QMK OpenRGB Device**，VID `0x1209`，PID `0x5524`
-（4 键）或 `0x5523`（3×4）。这个构建与 VIA 不能同时使用。
+（4 键）、`0x5525`（AI 4key）或 `0x5523`（3×4）。这个构建与 VIA
+不能同时使用。
 
 ---
 
@@ -561,8 +584,8 @@ value id：`1` 亮度、`2` 效果、`3` 速度、`4` 色相+饱和度。
 * 4 键板的 WS2812 是软件 bit-bang，时序按 12/16 MHz 校准；24 MHz 会
   在编译时被拒绝。3×4 板的 SPI 驱动可用于 12/16/24 MHz。
 * 代码约 12 KB，用户区上限 14 KB（`0x3800`）。关闭 RGB 后约 9 KB。
-* USB VID/PID：默认 4 键板为 `0x1209:0x5524`，3×4 板为
-  `0x1209:0x5523`。`0x1209` 是 pid.codes 的开源硬件 VID；正式发布请按
+* USB VID/PID：默认 4 键板为 `0x1209:0x5524`，AI 4key 为
+  `0x1209:0x5525`，3×4 板为 `0x1209:0x5523`。`0x1209` 是 pid.codes 的开源硬件 VID；正式发布请按
   pid.codes 规则申请 PID，并同步修改 VIA JSON。
 
 ---

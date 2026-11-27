@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Small VIA raw-HID probe for the CH552 QMK firmware.
 
-Works with both the 3x4 board (1209:5523) and the 4-key board
-(1209:5524).
+Works with the 3x4 board (1209:5523), the 4-key board (1209:5524)
+and the AI 4-key board (1209:5525).
 
 Requires pyusb:
     pip install pyusb
@@ -28,10 +28,11 @@ try:
 except ImportError:
     sys.exit("pyusb is required: pip install pyusb")
 
-# 3x4 board and 4-key board profiles.
+# 3x4, 4-key and AI 4-key board profiles.
 DEVICES = [
     (0x1209, 0x5523, "3x4"),
     (0x1209, 0x5524, "4key"),
+    (0x1209, 0x5525, "ai4key"),
 ]
 RAW_OUT = 0x03
 RAW_IN = 0x82

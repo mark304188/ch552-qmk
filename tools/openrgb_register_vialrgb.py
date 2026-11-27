@@ -15,6 +15,7 @@ Examples:
     python tools/openrgb_register_vialrgb.py
     python tools/openrgb_register_vialrgb.py --path "C:\\Users\\me\\AppData\\Roaming\\OpenRGB\\OpenRGB.json"
     python tools/openrgb_register_vialrgb.py --vid 1209 --pid 5524 --name "CH552 QMK 4Key"
+    python tools/openrgb_register_vialrgb.py --vid 1209 --pid 5525 --name "CH552 QMK AI 4Key"
 """
 
 import argparse

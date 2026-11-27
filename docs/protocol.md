@@ -4,7 +4,7 @@
 
 | 项目 | 值 |
 |------|----|
-| VID:PID | 3×4 板 `0x1209:0x5523`，4 键板 `0x1209:0x5524` |
+| VID:PID | 3×4 板 `0x1209:0x5523`，4 键板 `0x1209:0x5524`，AI 4key `0x1209:0x5525` |
 | bcdUSB | USB 2.0 full speed |
 | EP0 | 64 字节控制端点 |
 | 接口 0 | HID 键盘 + Consumer Control |
@@ -234,11 +234,12 @@ SPI0_CK_SE = Fsys / 4.8 MHz
 
 ---
 
-## 6. VIAL / VIALRGB（默认 4 键固件）
+## 6. VIAL / VIALRGB（默认 4 键固件：4key / ai4key）
 
-默认 `make` 的 4 键固件包含 OpenRGB 的 **QMK VialRGB** 驱动所需的
-最小 Vial/VialRGB 命令，不需要额外构建选项。raw HID 仍为 32 字节，
-动态键位命令完全不变。3×4 固件因空间不足不包含 VialRGB。
+默认 `make` 的 4 键固件（`BOARD=4key` 和 `BOARD=ai4key`）包含
+OpenRGB 的 **QMK VialRGB** 驱动所需的最小 Vial/VialRGB 命令，不需要
+额外构建选项。raw HID 仍为 32 字节，动态键位命令完全不变。3×4 固件
+因空间不足不包含 VialRGB。
 
 ### 6.1 OpenRGB 检测顺序
 

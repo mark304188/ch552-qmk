@@ -75,8 +75,12 @@ SPI0，因此 P1.7 可以安全地接 But1。默认键位为 `1 2 3 4`；第 1 �
 编译：
 
 ```bash
-make BOARD=4key
+make BOARD=4key     # 默认键位 1 2 3 4
+make BOARD=ai4key   # 同一硬件，默认键位 Up Down Enter Esc
 ```
+
+`BOARD=ai4key` 与 `BOARD=4key` 使用完全相同的引脚和 WS2812 配置，只是
+默认键位和 USB PID 不同（`1209:5525`）。
 
 注意：bit-bang 时序按 12/16 MHz 校准，24 MHz 会编译报错。
 

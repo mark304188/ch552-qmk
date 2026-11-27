@@ -6,7 +6,9 @@ instead it implements the **QMK/VIA raw HID host protocol**, so VIA can
 remap keys and control RGB without recompiling the firmware.
 
 The default build target is the **4-key direct-wired board**: just run
-`make`. The 3x4 matrix board is built with `make BOARD=3x4`.
+`make`. The 3x4 matrix board is built with `make BOARD=3x4`. There is
+also an **AI 4key** profile for AI/chat shortcuts:
+`make BOARD=ai4key`, default keys `Up Down Enter Esc`.
 
 [中文](README.md) | English
 
@@ -44,6 +46,7 @@ The default build target is the **4-key direct-wired board**: just run
 │   ├── include/
 │   │   ├── keyboard_config.h   <- main configuration file
 │   │   ├── board_4key.h        4-key direct-wired board profile
+│   │   ├── board_ai4key.h      AI 4key profile (Up/Down/Enter/Esc)
 │   │   ├── keycodes.h          QMK keycode values
 │   │   ├── ch552.h             CH552 register definitions
 │   │   ├── ch554_usb.h         USB constants / SETUP structure
@@ -73,7 +76,9 @@ The default build target is the **4-key direct-wired board**: just run
 │   ├── ch552_qmk_pad.json      VIA 3 definition (3x4 layout)
 │   ├── ch552_qmk_pad_via2.json VIA 2 compatible definition (3x4)
 │   ├── ch552_qmk_4key.json     VIA 3 definition (4-key board)
-│   └── ch552_qmk_4key_via2.json VIA 2 compatible definition (4-key)
+│   ├── ch552_qmk_4key_via2.json VIA 2 compatible definition (4-key)
+│   ├── ch552_qmk_ai4key.json   VIA 3 definition (AI 4key)
+│   └── ch552_qmk_ai4key_via2.json VIA 2 compatible definition (AI 4key)
 ├── tools/
 │   ├── via_probe.py            command-line VIA protocol probe
 │   └── openrgb_register_vialrgb.py  OpenRGB auto-detect setup script
@@ -161,8 +166,9 @@ make flash                 # ch55xtool
 ```
 
 The VIA definition for the 4-key firmware is
-`via/ch552_qmk_4key.json`, VID:PID `1209:5524`. The 3x4 firmware uses
-`1209:5523`; both definitions can be loaded separately.
+`via/ch552_qmk_4key.json`, VID:PID `1209:5524`. AI 4key uses
+`via/ch552_qmk_ai4key.json`, VID:PID `1209:5525`. The 3x4 firmware uses
+`1209:5523`; the definitions can be loaded separately.
 
 > VIA explicitly rejects `0xFEED` as a vendor ID, so the firmware and the
 > JSON definitions use `0x1209`. You must flash the firmware with the new
@@ -203,6 +209,8 @@ Outputs:
 ```
 build/ch552_qmk_4key.hex   Intel HEX for the default 4-key board (VIA + VialRGB)
 build/ch552_qmk_4key.bin   raw binary for the default 4-key board
+build/ch552_qmk_ai4key.hex Intel HEX for the AI 4key board (VIA + VialRGB)
+build/ch552_qmk_ai4key.bin raw binary for the AI 4key board
 build/ch552_qmk.hex        Intel HEX for the 3x4 board (VIA-only)
 build/ch552_qmk.bin        raw binary for the 3x4 board
 
@@ -217,8 +225,9 @@ Common options:
 make VCC=3V3            # 3.3 V supply, 12 MHz by default
 make FREQ_SYS=24000000  # 24 MHz (5 V)
 make                    # 4-key board, VIA + VialRGB by default
+make BOARD=ai4key       # AI 4key (Up/Down/Enter/Esc)
 make OPENRGB_QMK=1      # legacy lighting-only OpenRGB (64-byte, no VIA)
-make BOARD=3x4      # 3x4 board, VIA-only (no room for VialRGB)
+make BOARD=3x4          # 3x4 board, VIA-only (no room for VialRGB)
 make clean
 make size
 ```
@@ -235,8 +244,9 @@ Linux/macOS:
 
 ```bash
 pip install ch55xtool
-make flash                 # default 4-key board
-make BOARD=3x4 flash   # 3x4 board
+make flash                    # default 4-key board
+make BOARD=ai4key flash       # AI 4key
+make BOARD=3x4 flash          # 3x4 board
 ```
 
 The first flash usually requires holding the BOOT/download button while
@@ -372,6 +382,10 @@ For the 4-key board the device is `CH552 QMK 4Key` (`1209:5524`); in step 4
 choose `via/ch552_qmk_4key.json` (VIA 3) or
 `via/ch552_qmk_4key_via2.json` (old VIA 2).
 
+For AI 4key the device is `CH552 QMK AI 4Key` (`1209:5525`); in step 4
+choose `via/ch552_qmk_ai4key.json` (VIA 3) or
+`via/ch552_qmk_ai4key_via2.json` (old VIA 2).
+
 VIA changes are written to Data Flash immediately through
 `id_dynamic_keymap_set_keycode`. To reset the keyboard:
 
@@ -400,9 +414,9 @@ detach it. Running with `sudo` is also an option.
 
 ## OpenRGB support (VIA + VialRGB)
 
-The default 4-key firmware already includes the **VialRGB** lighting
-commands. No extra build option is needed, and the raw HID reports stay at
-**32 bytes**:
+The default 4-key firmware (4key and ai4key) already includes the
+**VialRGB** lighting commands. No extra build option is needed, and the
+raw HID reports stay at **32 bytes**:
 
 * VIA can still read/write the dynamic keymap, layers, matrix state and
   lighting settings.
@@ -414,6 +428,9 @@ commands. No extra build option is needed, and the raw HID reports stay at
 ```bash
 make                           # default 4-key board, VIA + VialRGB
 # output: build/ch552_qmk_4key.hex
+
+make BOARD=ai4key              # AI 4key, also VIA + VialRGB
+# output: build/ch552_qmk_ai4key.hex
 ```
 
 The 4-key default keymap remains `1 2 3 4`; OpenRGB never changes the
@@ -436,7 +453,7 @@ Register the device once, using either method:
 
 1. **Settings -> Manually Added Devices**
 2. Choose **QMK VialRGB Device** (not the old QMK OpenRGB Device)
-3. VID `0x1209`, PID `0x5524`, any name
+3. VID `0x1209`, PID `0x5524` (4key) or `0x5525` (ai4key)
 4. Save and rescan
 
 **Method B: let the script edit OpenRGB.json** (no UI clicks)
@@ -450,8 +467,14 @@ py tools\openrgb_register_vialrgb.py
 ```
 
 The script backs up `OpenRGB.json` and adds `1209:5524` to
-`QMKVialRGBDevices`. OpenRGB will then detect the device automatically on
-future scans; the VIA VID/PID and keymap are unchanged.
+`QMKVialRGBDevices`. For AI 4key, pass its PID:
+
+```bash
+python tools/openrgb_register_vialrgb.py --pid 5525 --name "CH552 QMK AI 4Key"
+```
+
+OpenRGB will then detect the device automatically on future scans; the
+VIA VID/PID and keymap are unchanged.
 
 The device version should show:
 
@@ -486,12 +509,14 @@ save once in VIA if you want them to survive a power cycle.
 reports, Direct mode only, and no VIA support.
 
 ```bash
-make OPENRGB_QMK=1                 # 4-key board
-make BOARD=3x4 OPENRGB_QMK=1   # 3x4 board
+make OPENRGB_QMK=1                     # 4-key board
+make BOARD=ai4key OPENRGB_QMK=1        # AI 4key
+make BOARD=3x4 OPENRGB_QMK=1           # 3x4 board
 ```
 
 In OpenRGB, add **QMK OpenRGB Device** with VID `0x1209` and PID `0x5524`
-(4-key) or `0x5523` (3x4). This build cannot be used together with VIA.
+(4-key), `0x5525` (AI 4key) or `0x5523` (3x4). This build cannot be used
+together with VIA.
 
 ---
 
@@ -616,8 +641,8 @@ loop is calibrated for 12/16 MHz; 24 MHz is rejected.
   supports 12/16/24 MHz.
 * Firmware size is about 12 KB with a 14 KB user flash limit (`0x3800`);
   disabling RGB saves about 3 KB.
-* USB VID/PID: default 4-key board `0x1209:0x5524`, 3x4 board
-  `0x1209:0x5523`. `0x1209` is the pid.codes open-source hardware VID;
+* USB VID/PID: default 4-key board `0x1209:0x5524`, AI 4key
+  `0x1209:0x5525`, 3x4 board `0x1209:0x5523`. `0x1209` is the pid.codes open-source hardware VID;
   for a formal release, allocate a PID according to pid.codes rules and
   update the VIA JSON.
 

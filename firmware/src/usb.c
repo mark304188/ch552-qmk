@@ -178,6 +178,13 @@ static __code uint8_t prod_desc[] = {
     ' ', 0, 'Q', 0, 'M', 0, 'K', 0, ' ', 0,
     '4', 0, 'K', 0, 'e', 0, 'y', 0
 };
+#elif defined(BOARD_AI4KEY)
+static __code uint8_t prod_desc[] = {
+    0x24, 0x03,
+    'C', 0, 'H', 0, '5', 0, '5', 0, '2', 0,
+    ' ', 0, 'Q', 0, 'M', 0, 'K', 0, ' ', 0,
+    'A', 0, 'I', 0, ' ', 0, '4', 0, 'K', 0, 'e', 0, 'y', 0
+};
 #else
 static __code uint8_t prod_desc[] = {
     0x1C, 0x03,

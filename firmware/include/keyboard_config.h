@@ -20,11 +20,13 @@
 
 #include "keycodes.h"
 
-/* Select the board profile with BOARD=4key (the default) or BOARD=3x4.
- * The 3x4 configuration lives below; the 4-key board profile is in
- * board_4key.h. */
+/* Select the board profile with BOARD=4key (the default), BOARD=ai4key
+ * or BOARD=3x4.  The 3x4 configuration lives below; the 4-key profiles
+ * are in board_4key.h and board_ai4key.h. */
 #ifdef BOARD_4KEY
 #include "board_4key.h"
+#elif defined(BOARD_AI4KEY)
+#include "board_ai4key.h"
 #elif defined(BOARD_3X4)
 
 /*---------------------------------------------------------------*
@@ -168,7 +170,7 @@
 }
 
 #else
-#error "Select BOARD=4key or BOARD=3x4"
+#error "Select BOARD=4key, BOARD=ai4key or BOARD=3x4"
 #endif /* board profile */
 
 #endif /* __KEYBOARD_CONFIG_H__ */

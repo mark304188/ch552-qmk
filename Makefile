@@ -1,7 +1,9 @@
 # Makefile - CH552 QMK/VIA keyboard firmware
 #
 # Targets: all (default), flash, size, clean
-# Board:   BOARD=4key (default, direct 4-key board) or BOARD=3x4 (3x4 matrix)
+# Board:   BOARD=4key (default, direct 4-key board), BOARD=ai4key
+#          (same 4-key board, default Up/Down/Enter/Esc) or BOARD=3x4
+#          (3x4 matrix)
 # OpenRGB: the 4-key firmware includes VialRGB (VIA + OpenRGB) by default.
 #          OPENRGB_QMK=1 builds the legacy 64-byte QMK-OpenRGB rev D
 #          protocol instead (VIA cannot be used with that build).
@@ -32,13 +34,18 @@ PROJECT := ch552_qmk_4key
 BOARD_CFLAGS := -DBOARD_4KEY
 VIALRGB_CFLAGS := -DVIALRGB_ENABLE=1
 VIALRGB_SOURCE := $(SRC_DIR)/vialrgb.c
+else ifeq ($(BOARD_PROFILE),ai4key)
+PROJECT := ch552_qmk_ai4key
+BOARD_CFLAGS := -DBOARD_AI4KEY
+VIALRGB_CFLAGS := -DVIALRGB_ENABLE=1
+VIALRGB_SOURCE := $(SRC_DIR)/vialrgb.c
 else ifeq ($(BOARD_PROFILE),3x4)
 PROJECT := ch552_qmk
 BOARD_CFLAGS := -DBOARD_3X4
 VIALRGB_CFLAGS :=
 VIALRGB_SOURCE :=
 else
-$(error Unknown BOARD=$(BOARD); use BOARD=4key or BOARD=3x4)
+$(error Unknown BOARD=$(BOARD); use BOARD=4key, BOARD=ai4key or BOARD=3x4)
 endif
 
 .DEFAULT_GOAL := all
