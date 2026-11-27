@@ -238,8 +238,9 @@ static void render_frame(void) __reentrant
             set_led_hsv(i, h, rgb_sat, rgb_brightness);
         }
     } else if (eff >= 14 && eff <= 19) {
-        /* Snake: a bright head with a dim tail. */
-        uint8_t head = (uint8_t)(rgb_phase % (count + 3));
+        /* Snake: a bright head with a dim tail.  The upper phase bits
+         * make the motion much slower than the old RGB_UPDATE_MS step. */
+        uint8_t head = (uint8_t)((rgb_phase >> 6) % (count + 3));
         for (i = 0; i < count; i++) {
             uint8_t v = rgb_brightness / 12;
             if (i == head || (uint8_t)(i + 1) == head) {
@@ -248,20 +249,71 @@ static void render_frame(void) __reentrant
             set_led_hsv(i, rgb_hue, rgb_sat, v);
         }
     } else if (eff >= 20 && eff <= 21) {
-        /* Knight: a dot bounces back and forth. */
+        /* Knight: a smooth dot bounces back and forth.  The position is
+         * kept in 1/8-LED units so adjacent LEDs cross-fade instead of
+         * jumping one whole LED at a time. */
         uint8_t span = (uint8_t)(count * 2 - 2);
-        uint8_t pos = (uint8_t)(rgb_phase % (span ? span : 1));
-        uint8_t head;
 
-        if (pos >= count) {
-            head = (uint8_t)(span - pos);
+#if WS2812_LED_COUNT <= 16
+        /* 8-bit fixed point keeps the code small on the 4/12 LED boards. */
+        uint8_t span8 = (uint8_t)(span * 8);
+        uint8_t pos8;
+        uint8_t head8;
+
+        if (span8 == 0) {
+            span8 = 8;
+        }
+        pos8 = (uint8_t)((rgb_phase >> 2) % span8);
+
+        if (pos8 > (uint8_t)((count - 1) * 8)) {
+            head8 = (uint8_t)(span8 - pos8);
         } else {
-            head = pos;
+            head8 = pos8;
         }
+
         for (i = 0; i < count; i++) {
-            set_led_hsv(i, rgb_hue, rgb_sat,
-                        (i == head) ? rgb_brightness : (rgb_brightness / 16));
+            uint8_t led8 = (uint8_t)(i * 8);
+            uint8_t dist = (led8 > head8) ? (uint8_t)(led8 - head8)
+                                          : (uint8_t)(head8 - led8);
+            uint8_t v = rgb_brightness / 8;
+
+            if (dist < 16) {
+                uint8_t glow = scale8(rgb_brightness,
+                                      (uint8_t)((15 - dist) << 4));
+                if (glow > v) {
+                    v = glow;
+                }
+            }
+            set_led_hsv(i, rgb_hue, rgb_sat, v);
         }
+#else
+        /* Wider strips need 16-bit fixed point. */
+        uint16_t span8 = (uint16_t)span * 8;
+        uint16_t pos8 = (uint16_t)((rgb_phase >> 2) % (span8 ? span8 : 8));
+        uint16_t head8;
+
+        if (pos8 > (uint16_t)((count - 1) * 8)) {
+            head8 = (uint16_t)(span8 - pos8);
+        } else {
+            head8 = pos8;
+        }
+
+        for (i = 0; i < count; i++) {
+            uint16_t led8 = (uint16_t)i * 8;
+            uint16_t dist = (led8 > head8) ? (uint16_t)(led8 - head8)
+                                          : (uint16_t)(head8 - led8);
+            uint8_t v = rgb_brightness / 8;
+
+            if (dist < 16) {
+                uint8_t glow = scale8(rgb_brightness,
+                                      (uint8_t)((15 - dist) << 4));
+                if (glow > v) {
+                    v = glow;
+                }
+            }
+            set_led_hsv(i, rgb_hue, rgb_sat, v);
+        }
+#endif
     } else if (eff == 22) {
         /* Christmas: alternating red / green. */
         for (i = 0; i < count; i++) {
@@ -287,8 +339,9 @@ static void render_frame(void) __reentrant
                         rgb_sat, rgb_brightness);
         }
     } else if (eff >= 36 && eff <= 41) {
-        /* Twinkle: pseudo-random bright dots. */
-        uint16_t seed = (uint16_t)(rgb_phase * 1103u + 12345u);
+        /* Twinkle: pseudo-random bright dots.  Re-seed from the slower
+         * upper phase bits so the pattern does not flicker at 50 Hz. */
+        uint16_t seed = (uint16_t)((rgb_phase >> 6) * 1103u + 12345u);
         for (i = 0; i < count; i++) {
             seed = (uint16_t)(seed * 25173u + 13849u);
             set_led_hsv(i, rgb_hue, rgb_sat,
